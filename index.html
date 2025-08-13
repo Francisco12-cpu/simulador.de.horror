@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Simulador de Terror</title>
+<style>
+    body {
+        background:black;
+        color:red;
+        font-family:'Courier New', monospace;
+        text-align:center;
+        padding-top:50px;
+        display:flex;
+        flex-direction:column;
+        min-height:100vh;
+        margin:0;
+    }
+    h1 { font-size:2.4em; text-shadow:2px 2px 5px red; }
+    p { font-size:1.2em; }
+    button {
+        background:red;
+        color:white;
+        border:none;
+        padding:12px 24px;
+        margin:8px;
+        font-size:1em;
+        cursor:pointer;
+        border-radius:5px;
+        transition:all 0.2s ease;
+    }
+    button:hover { background:darkred; }
+    .monster-container {
+        display:flex;
+        flex-wrap:wrap;
+        justify-content:center;
+        gap:20px;
+        margin-top:30px;
+    }
+    .monster {
+        max-width:200px;
+        text-align:center;
+    }
+    .monster img {
+        width:100%;
+        border:3px solid red;
+        border-radius:10px;
+    }
+    footer {
+        font-size:0.9em;
+        color:gray;
+        margin-top:auto;
+        padding:10px 0;
+    }
+    .section { display:none; max-width:800px; margin:auto; }
+</style>
+</head>
+<body>
+
+<!-- Tela inicial -->
+<div id="inicio" class="section" style="display:block;">
+    <h1>Simulador de Terror</h1>
+    <p>Quer iniciar a simulação?</p>
+    <button onclick="mostrar('monstros')">Sim</button>
+    <button id="naoBtn">Não</button>
+</div>
+
+<!-- Seleção de monstros -->
+<div id="monstros" class="section">
+    <h1>Escolha um monstro</h1>
+    <div class="monster-container">
+        <div class="monster">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRVy1qZcVcq0PmtVDuDEpcQxh_sDdLvgB-8MZJ1UDCF_0kZdeCvx7AJXTbt&s=10">
+           <a href="gost.html" target="_blank">
+  <button>Escolha</button>
+</a>
+        </div>
+        <div class="monster">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtovq6cWrrpY0odzkpNK90rQlo5tKuyYGgbrjnvkLGEPJTe1SGYVUnwE8&s=10">
+            <a href="fnaf.html" target="_blank">
+  <button>Escolha</button>
+</a>
+        </div>
+        <div class="monster">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS65tg-PKpmzxUeqLSDwrWZv1b3J5AmYoTRZg&s">
+            <button onclick="mostrar('iamgod')">Escolha</button>
+        </div>
+        <div class="monster">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTV37z3A6YdowujL4sgxJe3ToCzw49Qzp1x4w&s">
+            <button onclick="mostrar('verao')">Escolha</button>
+        </div>
+        <div class="monster">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0mJG-btKL3z0YpD2_fUdutQaaupPLlHFKBMwris3dGdd-YVEUXDronAzE&s=10">
+            <button onclick="mostrar('herobrine')">Escolha</button>
+        </div>
+        <div class="monster">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFwt18hCbgqhSFTdqms4GuyH1wLbpAYW3D7n-NoDUm0wHLnffke5u23F4&s=10">
+             <a href=https://ics-de.itch.io/the-dungeon>
+  <button>Escolha</button>
+</a>
+        </div>
+    </div>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+
+<!-- IAMGOD -->
+<div id="iamgod" class="section">
+    <h1>I AM GOD</h1>
+    <p>Quem você pensa que é? Você vai lutar contra Deus. Você só perdeu.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+
+<!-- Eu Sei o Que Vocês Fizeram -->
+<div id="verao" class="section">
+    <h1>Eu Sei o Que Vocês Fizeram no Verão Passado</h1>
+    <div id="verao1">
+        <p>Você e os seus amigos atropelaram alguém sem querer... O que você faz?</p>
+        <button onclick="mostrarFinal('veraoGanha1')">Chama a polícia que nem uma pessoa normal</button>
+        <button onclick="mostrar('verao2')">Taca o corpo no lago</button>
+    </div>
+</div>
+<div id="verao2" class="section">
+    <p>Um ano depois, vocês começam a receber ameaças. O que faz?</p>
+    <button onclick="mostrarFinal('veraoGanha2')">Ligar pra polícia e denunciar</button>
+    <button onclick="mostrarFinal('veraoPerde')">Tentar investigar sozinho</button>
+</div>
+<div id="veraoGanha1" class="section">
+    <p>Parabéns, o filme acabou. Você venceu.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+<div id="veraoGanha2" class="section">
+    <p>Parabéns, você sobreviveu.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+<div id="veraoPerde" class="section">
+    <p>Você morreu. Você é burro.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+
+<!-- herobrine -->
+<div id="herobrine" class="section">
+    <h1>hrerobrine</h1>
+    <p>Você entra no seu jogo e começa a ver um vulto te seguindo. O que você faz?</p>
+    <button onclick="mostrarFinal('turrGanha1')">Sair do jogo</button>
+    <button onclick="mostrar('turr2')">Continuar jogando</button>
+</div>
+<div id="turr2" class="section">
+    <p>O mundo começa a mudar: cruzes aparecem, baús e itens somem. O que faz?</p>
+    <button onclick="mostrarFinal('turrGanha2')">Sair do jogo</button>
+    <button onclick="mostrarFinal('turrPerde')">Continuar jogando</button>
+</div>
+<div id="turrGanha1" class="section">
+    <p>Você viveu. Boa escolha.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+<div id="turrGanha2" class="section">
+    <p>Você viveu. Boa escolha.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+<div id="turrPerde" class="section">
+    <p>Você morreu. Você é burro.</p>
+    <button onclick="mostrar('inicio')">Voltar ao menu</button>
+</div>
+
+<footer>
+    <p>Francisco Audir | <a href="https://instagram.com/filho.af" style="color:red;">@filho.af</a></p>
+</footer>
+
+<script>
+    function mostrar(id){
+        document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+        document.getElementById(id).style.display='block';
+    }
+    function mostrarFinal(id){
+        mostrar(id);
+    }
+
+    // Botão "Não" que foge
+    const naoBtn = document.getElementById('naoBtn');
+    let naoMoving = false;
+    naoBtn.addEventListener("mouseover", () => {
+        if (naoMoving) return;
+        naoMoving = true;
+        let x = Math.floor(Math.random() * (window.innerWidth - naoBtn.offsetWidth));
+        let y = Math.floor(Math.random() * (window.innerHeight - naoBtn.offsetHeight - 50));
+        naoBtn.style.position = "absolute";
+        naoBtn.style.left = x + "px";
+        naoBtn.style.top = y + "px";
+        setTimeout(() => naoMoving = false, 150);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Mini Jogo Terror - Com Bateria</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: black;
+    font-family: monospace, Courier, monospace;
+    color: white;
+    text-align: center;
+    user-select: none;
+    padding-top: 20px;
+  }
+  canvas {
+    background: black;
+    border: 3px solid red;
+    display: block;
+    margin: 0 auto;
+  }
+  #score {
+    font-size: 24px;
+    margin-top: 15px;
+  }
+  #battery {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    width: 120px;
+    height: 25px;
+    border: 2px solid white;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 18px;
+    line-height: 25px;
+    text-align: center;
+    user-select: none;
+  }
+  #batteryBar {
+    height: 100%;
+    background: limegreen;
+    border-radius: 4px;
+    transition: width 0.1s ease-out;
+  }
+  #batteryText {
+    position: absolute;
+    width: 100%;
+    top: 0;
+    left: 0;
+    color: white;
+    text-shadow: 0 0 5px black;
+  }
+  #gameOverScreen {
+    display: none;
+    margin-top: 15px;
+  }
+  #gameOverScreen img {
+    max-width: 300px;
+    margin-bottom: 10px;
+    border: 3px solid red;
+  }
+  #gameOverScreen button {
+    background: red;
+    border: none;
+    padding: 10px 20px;
+    font-size: 18px;
+    color: white;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  #gameOverScreen button:hover {
+    background: darkred;
+  }
+</style>
+</head>
+<body>
+
+<h1> Não deixe-se ele te pegar</h1>
+<canvas id="gameCanvas" width="800" height="450"></canvas>
+<div id="score">Tempo: 0s</div>
+<div id="battery">
+  <div id="batteryBar"></div>
+  <div id="batteryText">100%</div>
+</div>
+
+<div id="gameOverScreen">
+  <h2>Game Over! 😱</h2>
+  <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZpLrhsqIitZKDktbVUNtxazLQtRFmyNpasU4A2HiHIAvgfkgzDgmyTAAR&s=10" alt="Jumpscare">
+  <button id="restartBtn">Reiniciar</button>
+</div>
+
+<script>
+const totalStages = 7;
+const baseAdvanceMin = 1500;
+const baseAdvanceMax = 3000;
+const speedIncreaseStep = 150;
+const minAdvanceInterval = 500;
+const finalStageWindow = 1200;
+
+const maxBattery = 100;
+const batteryConsumptionPerClick = 20;
+const batteryDrainPerSecond = 40;
+const batteryRechargePerSecond = 10;
+const minBatteryToTurnOn = 5;
+
+let stage = 0;
+let lightOn = false;
+let gameOver = false;
+let surviveTime = 0;
+
+let advanceTimer = 0;
+let advanceIntervalMin = baseAdvanceMin;
+let advanceIntervalMax = baseAdvanceMax;
+
+let inFinalWindow = false;
+let finalWindowTimer = 0;
+
+let battery = maxBattery;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreDiv = document.getElementById('score');
+const batteryBar = document.getElementById('batteryBar');
+const batteryText = document.getElementById('batteryText');
+const gameOverScreen = document.getElementById('gameOverScreen');
+const restartBtn = document.getElementById('restartBtn');
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+let musicGain = audioCtx.createGain();
+musicGain.gain.value = 0.05;
+musicGain.connect(audioCtx.destination);
+
+let oscillator = audioCtx.createOscillator();
+oscillator.type = 'sine';
+oscillator.frequency.value = 100;
+oscillator.connect(musicGain);
+oscillator.start();
+
+function updateMusicVolume() {
+  let vol = 0.05 + (stage / (totalStages - 1)) * 0.25;
+  musicGain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.5);
+}
+
+function playStepSound() {
+  const stepOsc = audioCtx.createOscillator();
+  const stepGain = audioCtx.createGain();
+
+  stepOsc.frequency.value = 150 + stage * 10;
+  stepOsc.type = 'square';
+
+  stepGain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  stepGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+
+  stepOsc.connect(stepGain);
+  stepGain.connect(audioCtx.destination);
+
+  stepOsc.start();
+  stepOsc.stop(audioCtx.currentTime + 0.1);
+}
+
+function playJumpscareSound() {
+  const jumpscareOsc = audioCtx.createOscillator();
+  const jumpscareGain = audioCtx.createGain();
+
+  jumpscareOsc.frequency.value = 600;
+  jumpscareOsc.type = 'sawtooth';
+
+  jumpscareGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  jumpscareGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+
+  jumpscareOsc.connect(jumpscareGain);
+  jumpscareGain.connect(audioCtx.destination);
+
+  jumpscareOsc.start();
+  jumpscareOsc.stop(audioCtx.currentTime + 0.3);
+}
+
+const stageColors = [
+  "rgb(20,20,20)","rgb(40,40,40)","rgb(60,60,60)","rgb(80,80,80)",
+  "rgb(100,100,100)","rgb(120,120,120)","rgb(160,160,160)"
+];
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if(lightOn) {
+    ctx.fillStyle = stageColors[stage];
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "white";
+    ctx.font = "bold 150px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(stage + 1, canvas.width / 2, canvas.height / 2);
+  } else {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function updateBatteryUI() {
+  batteryBar.style.width = battery + '%';
+  batteryText.textContent = Math.floor(battery) + '%';
+
+  if(battery > 60) batteryBar.style.background = 'limegreen';
+  else if(battery > 30) batteryBar.style.background = 'orange';
+  else batteryBar.style.background = 'red';
+}
+
+function advanceMonster() {
+  if(gameOver) return;
+  if(lightOn) return;
+
+  // 30% chance de passo falso (som, sem avançar)
+  if(Math.random() < 0.3) {
+    playStepSound();
+    advanceTimer = getRandomAdvanceTime();
+    return;
+  }
+
+  // 30% chance de não fazer som, só avanço
+  if(Math.random() < 0.3) {
+    stage++;
+    advanceTimer = getRandomAdvanceTime();
+    return;
+  }
+
+  // Avança com som normal
+  if(stage < totalStages - 1) {
+    stage++;
+    playStepSound();
+    updateMusicVolume();
+    advanceTimer = getRandomAdvanceTime();
+
+    if(stage === totalStages - 1) {
+      inFinalWindow = true;
+      finalWindowTimer = 0;
+    }
+  }
+}
+
+function scareAway() {
+  stage = 0;
+  playStepSound();
+  updateMusicVolume();
+
+  advanceIntervalMin = Math.max(minAdvanceInterval, advanceIntervalMin - speedIncreaseStep);
+  advanceIntervalMax = Math.max(advanceIntervalMin + 500, advanceIntervalMax - speedIncreaseStep);
+
+  advanceTimer = getRandomAdvanceTime();
+  inFinalWindow = false;
+  finalWindowTimer = 0;
+}
+
+function triggerGameOver() {
+  gameOver = true;
+  lightOn = false;
+  playJumpscareSound();
+  gameOverScreen.style.display = "block";
+}
+
+function getRandomAdvanceTime() {
+  return advanceIntervalMin + Math.random() * (advanceIntervalMax - advanceIntervalMin);
+}
+
+function toggleLight(state) {
+  if(gameOver) return;
+
+  if(state && battery <= minBatteryToTurnOn) return;
+
+  if(lightOn === state) return;
+
+  lightOn = state;
+
+  if(state) {
+    battery -= batteryConsumptionPerClick;
+    if(battery < 0) battery = 0;
+    updateBatteryUI();
+
+    if(inFinalWindow) {
+      scareAway();
+    }
+  }
+}
+
+function onPlayerDown() {
+  if(gameOver) return;
+
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+
+  toggleLight(true);
+}
+
+function onPlayerUp() {
+  if(gameOver) return;
+
+  toggleLight(false);
+}
+
+restartBtn.addEventListener('click', resetGame);
+document.addEventListener('mousedown', onPlayerDown);
+document.addEventListener('touchstart', onPlayerDown);
+document.addEventListener('mouseup', onPlayerUp);
+document.addEventListener('touchend', onPlayerUp);
+
+let lastTimestamp = 0;
+
+function animate(timestamp=0) {
+  if(gameOver) return;
+  if(!lastTimestamp) lastTimestamp = timestamp;
+  const delta = timestamp - lastTimestamp;
+  lastTimestamp = timestamp;
+
+  surviveTime += delta / 1000;
+  scoreDiv.textContent = `Tempo: ${Math.floor(surviveTime)}s`;
+
+  if(lightOn) {
+    battery -= batteryDrainPerSecond * (delta / 1000);
+    if(battery < 0) battery = 0;
+    updateBatteryUI();
+
+    if(battery <= 0) {
+      toggleLight(false);
+    }
+  } else {
+    battery += batteryRechargePerSecond * (delta / 1000);
+    if(battery > maxBattery) battery = maxBattery;
+    updateBatteryUI();
+  }
+
+  advanceTimer -= delta;
+
+  if(advanceTimer <= 0) {
+    if(inFinalWindow) {
+      finalWindowTimer += delta;
+      if(finalWindowTimer >= finalStageWindow) {
+        triggerGameOver();
+      }
+    } else {
+      advanceMonster();
+    }
+  }
+
+  draw();
+  requestAnimationFrame(animate);
+}
+
+function resetGame() {
+  stage = 0;
+  lightOn = false;
+  gameOver = false;
+  surviveTime = 0;
+
+  advanceIntervalMin = baseAdvanceMin;
+  advanceIntervalMax = baseAdvanceMax;
+  advanceTimer = getRandomAdvanceTime();
+
+  inFinalWindow = false;
+  finalWindowTimer = 0;
+
+  battery = maxBattery;
+  updateBatteryUI();
+
+  gameOverScreen.style.display = "none";
+
+  lastTimestamp = 0;
+  requestAnimationFrame(animate);
+}
+
+resetGame();
+</script>
+
+</body>
+</html>
